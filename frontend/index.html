@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kişi Odaklı Haber Duygu Analizi</title>
+  <style>
+    body {
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: #f4f6f9;
+      color: #1f2937;
+      margin: 0;
+      padding: 24px;
+    }
+    .container {
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin-bottom: 6px;
+      color: #111827;
+    }
+    .subtitle {
+      color: #6b7280;
+      margin-bottom: 20px;
+    }
+    .card {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 18px 20px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+      margin-bottom: 20px;
+    }
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    input {
+      flex: 1;
+      min-width: 180px;
+      padding: 10px 12px;
+      border: 1px solid #d1d5db;
+      border-radius: 6px;
+      font-size: 14px;
+    }
+    button {
+      padding: 10px 20px;
+      background: #2563eb;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    button:hover {
+      background: #1d4ed8;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 12px;
+      margin-top: 10px;
+    }
+    .stat-box {
+      padding: 12px;
+      border-radius: 8px;
+      text-align: center;
+      font-weight: 600;
+    }
+    .Olumlu { background: #dcfce7; color: #166534; }
+    .Olumsuz { background: #fee2e2; color: #991b1b; }
+    .Nötr { background: #e5e7eb; color: #374151; }
+    .Karma { background: #fef3c7; color: #92400e; }
+    .Belirsiz { background: #f3e8ff; color: #6b21a8; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+    th, td {
+      text-align: left;
+      padding: 10px;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 14px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-block;
+    }
+    .grup {
+      font-size: 12px;
+      color: #6b7280;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Kişi Odaklı Haber Duygu Analizi</h1>
+    <p class="subtitle">Aylık duygu dağılımı, kopya haber grupları ve dayanak metin paneli</p>
+
+    <div class="card">
+      <div class="controls">
+        <input id="kisi" type="text" value="Aziz Sancar" placeholder="Kişi adı (ör. Aziz Sancar)" />
+        <input id="ipuclari" type="text" placeholder="Kurum/unvan ipuçları (virgülle)" />
+        <input id="haric" type="text" placeholder="Hariç tutulacak kelimeler" />
+        <button onclick="analizCalistir()">Analiz Et</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Genel Özet</h3>
+      <div id="ozetKutulari" class="stats"></div>
+    </div>
+
+    <div class="card">
+      <h3>Aylık Duygu Dağılımı</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Ay</th>
+            <th>Olumlu</th>
+            <th>Olumsuz</th>
+            <th>Nötr</th>
+            <th>Karma</th>
+            <th>Belirsiz</th>
+          </tr>
+        </thead>
+        <tbody id="aylikTablo"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h3>Haberler ve Dayanak Metinler</h3>
+      <table>
+        <thead>
+          <tr>
+            <th>Tarih</th>
+            <th>Kaynak / Grup</th>
+            <th>Başlık ve Dayanak Metin</th>
+            <th>Duygu</th>
+            <th>Güven</th>
+          </tr>
+        </thead>
+        <tbody id="haberTablosu"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    async function analizCalistir() {
+      const kisi = encodeURIComponent(document.getElementById("kisi").value.trim() || "Aziz Sancar");
+      const ipuclari = encodeURIComponent(document.getElementById("ipuclari").value.trim());
+      const haric = encodeURIComponent(document.getElementById("haric").value.trim());
+
+      const res = await fetch(`/api/analiz?kisi=${kisi}&ipuclari=${ipuclari}&haric=${haric}`);
+      const veri = await res.json();
+
+      // Özet kutuları
+      const ozetEl = document.getElementById("ozetKutulari");
+      ozetEl.innerHTML = Object.entries(veri.ozet)
+        .map(([etiket, sayi]) => `<div class="stat-box ${etiket}">${etiket}: ${sayi}</div>`)
+        .join("");
+
+      // Aylık dağılım tablosu
+      const aylikEl = document.getElementById("aylikTablo");
+      aylikEl.innerHTML = Object.entries(veri.aylik_dagilim)
+        .map(([ay, sayilar]) => `
+          <tr>
+            <td><strong>${ay}</strong></td>
+            <td>${sayilar.Olumlu}</td>
+            <td>${sayilar.Olumsuz}</td>
+            <td>${sayilar.Nötr}</td>
+            <td>${sayilar.Karma}</td>
+            <td>${sayilar.Belirsiz}</td>
+          </tr>
+        `).join("");
+
+      // Haberler ve dayanak metin tablosu
+      const haberEl = document.getElementById("haberTablosu");
+      haberEl.innerHTML = veri.haberler
+        .map(h => `
+          <tr>
+            <td>${h.tarih}</td>
+            <td>${h.kaynak}<br><span class="grup">[${h.kopya_grup_id}]</span></td>
+            <td><strong>${h.baslik}</strong><br><span style="color:#4b5563">${h.dayanak_metin}</span></td>
+            <td><span class="badge ${h.duygu}">${h.duygu}</span></td>
+            <td>${h.guven_skoru}</td>
+          </tr>
+        `).join("");
+    }
+
+    // Sayfa açılınca otomatik çalıştır
+    analizCalistir();
+  </script>
+</body>
+</html>
